@@ -1,0 +1,134 @@
+# ToolRAG-Nav Default Configuration
+# ================================
+
+# Environment
+env:
+  dataset: "r2r_ce"  # r2r_ce | rxr_ce
+  data_dir: "data/vln-ce/"
+  scene_dataset: "mp3d"
+  task_config: "env/habitat_config/vlnce_r2r.yaml"
+  max_episode_length: 500
+  max_steps: 50
+
+# MLLM Controller
+mllm:
+  provider: "dashscope"  # openai | dashscope | local
+  model: "qwen2.5-vl-7b-instruct"
+  api_key: null  # 从环境变量 DASHSCOPE_API_KEY 读取
+  temperature: 0.1
+  max_tokens: 512
+  base_url: null  # 自定义API地址
+
+# Knowledge Base
+knowledge:
+  # 拓扑记忆
+  topological:
+    enabled: true
+    node_feature_dim: 512
+    edge_threshold: 1.5  # 米, 两点间距离超过此值新建节点
+    max_nodes: 200
+  
+  # 经验轨迹
+  experience:
+    enabled: true
+    index_path: "data/knowledge/experience_index.faiss"
+    metadata_path: "data/knowledge/experience_meta.json"
+    top_k: 3
+    similarity_threshold: 0.6
+  
+  # 场景先验
+  scene_prior:
+    enabled: true
+    prior_path: "data/knowledge/scene_priors.json"
+    scene_types:
+      - "kitchen"
+      - "bedroom"
+      - "bathroom"
+      - "living_room"
+      - "hallway"
+      - "dining_room"
+      - "office"
+      - "garage"
+
+# Adaptive Retrieval
+retrieval:
+  difficulty:
+    w_remaining_length: 0.4
+    w_confidence: 0.35
+    w_stuck_count: 0.25
+    coarse_threshold: 0.3
+    fine_threshold: 0.7
+  stuck_threshold: 3  # 连续N步无进展视为stuck
+  confidence_threshold: 0.5
+  retrieval_interval: 5  # 每N步执行一次检索
+
+# Tools
+tools:
+  visual_grounding:
+    enabled: true
+    model: "IDEA-Research/grounding-dino-tiny"
+    box_threshold: 0.35
+    text_threshold: 0.25
+  
+  depth_estimation:
+    enabled: true
+    model: "depth-anything/Depth-Anything-V2-Small-ht"
+    max_depth: 10.0  # 米
+    navigable_threshold: 0.5  # 深度>此值视为可通行
+  
+  map_builder:
+    enabled: true
+    graph_save_path: "data/maps/"
+  
+  path_planner:
+    enabled: true
+    algorithm: "dijkstra"  # dijkstra | astar
+  
+  object_detector:
+    enabled: true
+    model: "yoloworld/yolo-world-s"
+    confidence_threshold: 0.3
+  
+  scene_classifier:
+    enabled: true
+    model: "openai/clip-vit-base-patch32"
+    scene_categories: null  # 从 knowledge.scene_prior.scene_types 读取
+
+# Self-Reflection
+reflection:
+  enabled: true
+  stuck_steps: 3  # 触发反思的stuck步数
+  min_confidence: 0.3  # 触发反思的最低置信度
+  max_reflections: 2  # 单次导航最大反思次数
+  re_retrieve: true  # 反思时是否重新检索
+
+# Agent
+agent:
+  action_space: "discrete"  # discrete (VLN-CE标准)
+  actions:
+    - "move_forward"
+    - "turn_left"
+    - "turn_right"
+    - "look_up"
+    - "look_down"
+    - "stop"
+  turn_angle: 15  # 度
+  move_distance: 0.25  # 米
+
+# Evaluation
+eval:
+  metrics:
+    - "success_rate"
+    - "spl"
+    - "navigation_error"
+    - "oracle_success_rate"
+    - "path_length"
+  save_results: true
+  results_dir: "results/"
+
+# Logging
+logging:
+  level: "INFO"
+  save_trajectory: true
+  trajectory_dir: "trajectories/"
+  save_visualization: false
